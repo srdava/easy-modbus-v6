@@ -1,5 +1,56 @@
 # EasyModbusTCP.NET - <a href="EasyModbusTCP.NET">www.EasyModbusTCP.NET</a>
 
+
+加入的原生串口指令
+
+        /// <summary>
+        /// Send raw serial datas
+        /// </summary>
+        /// <param name="idata">send data</param>
+        /// <param name="readLes">Receive data Length</param>
+        /// <param name="maxTimeoutMs">Max wait Time (ms)</param>
+        /// <returns>Receive raw serial data</returns>
+        public byte[] SendRawSerialData(byte[] idata, int readLes, int maxTimeoutMs = 500)
+        {
+            transactionIdentifierInternal++;
+            byte[] response = new byte[256];
+            try
+            {
+                transactionIdentifierInternal++;
+                if (serialport != null)
+                    if (!serialport.IsOpen)
+                    {
+                        if (debug) StoreLogData.Instance.Store("SerialPortNotOpenedException Throwed", System.DateTime.Now);
+                        throw new EasyModbus.Exceptions.SerialPortNotOpenedException("serial port not opened");
+                    }
+
+                if (serialport != null)
+                {
+                    dataReceived = false;
+                    readBuffer = new byte[256];
+                    bytesToRead = readLes;
+                    serialport.Write(idata, 0, idata.Length);
+
+                    DateTime dateTimeSend = DateTime.Now;
+                    while (!((DateTime.Now.Ticks - dateTimeSend.Ticks) > TimeSpan.TicksPerMillisecond * maxTimeoutMs))
+                    {
+                        while (dataReceived == false & !((DateTime.Now.Ticks - dateTimeSend.Ticks) > TimeSpan.TicksPerMillisecond * maxTimeoutMs))
+                            System.Threading.Thread.Sleep(1);
+                        Array.Copy(readBuffer, response, readBuffer.Length);
+                    }
+                }
+
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(  ex);
+            }
+            return (response);
+        }
+
+
+
+
 Modbus TCP, Modbus UDP and Modbus RTU client/server library for .NET<br>
 Industry approved!!<br>
 Fast and secure access from PC or Embedded Systems to many PLC-Systems and other components for industry automation. <br>
